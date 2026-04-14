@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>职场浮沉录 - 人脉惩罚版</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; }
+        body {
+            background: linear-gradient(145deg, #1a2a32 0%, #0f1a1f 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Roboto', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+        .game-container {
+            max-width: 750px;
+            width: 100%;
+            background: rgba(255,255,255,0.1);
+            border-radius: 56px;
+            backdrop-filter: blur(4px);
+            padding: 4px;
+        }
+        .game-panel {
+            background: #fef9f0;
+            border-radius: 52px;
+            padding: 22px 20px 30px;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.02), 0 10px 25px rgba(0,0,0,0.2);
+        }
+        .game-header { text-align: center; margin-bottom: 16px; }
+        .game-header h1 { font-size: 1.7rem; margin: 0; background: linear-gradient(135deg, #2c5f2d, #1e3a2f); background-clip: text; -webkit-background-clip: text; color: transparent; }
+        .status-bar {
+            background: #e8ede8;
+            border-radius: 60px;
+            padding: 8px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+            font-weight: bold;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 0.85rem;
+        }
+        .role-badge { background: #2d4a2c; color: white; padding: 4px 14px; border-radius: 40px; }
+        .attrs {
+            display: grid;
+            grid-template-columns: repeat(2,1fr);
+            gap: 8px;
+            background: #f0eadb;
+            border-radius: 32px;
+            padding: 12px;
+            margin-bottom: 20px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+        .attr-item { background: white; padding: 5px 8px; border-radius: 40px; display: flex; justify-content: space-between; }
+        .event-card { background: white; border-radius: 36px; padding: 20px 16px; margin-bottom: 20px; box-shadow: 0 8px 18px rgba(0,0,0,0.08); }
+        .event-progress { font-size: 0.65rem; background: #f0eadb; display: inline-block; padding: 3px 12px; border-radius: 50px; color: #5e4b2c; font-weight: 600; }
+        .event-desc { font-size: 1.2rem; font-weight: 600; line-height: 1.35; color: #1f2f2a; margin: 14px 0 20px 0; }
+        .options-area { display: flex; flex-direction: column; gap: 12px; }
+        .option-btn { background: #fff; border: 1.5px solid #dbcfb0; border-radius: 60px; padding: 12px 16px; text-align: left; font-size: 0.9rem; font-weight: 500; color: #2c3e2b; transition: all 0.2s; cursor: pointer; }
+        .option-btn:hover { background: #f8f3e6; border-color: #9c874e; transform: translateY(-2px); }
+        .feedback { margin-top: 18px; background: #f6f2e6; border-radius: 28px; padding: 10px 16px; font-size: 0.8rem; color: #4a5b44; border-left: 5px solid #c2a25b; }
+        .restart-btn { background: #e2dac8; border: none; border-radius: 60px; padding: 10px 20px; font-weight: 600; margin-top: 16px; width: 100%; cursor: pointer; color: #3c5e2d; font-size: 0.9rem; }
+        .hidden { display: none; }
+        .ending-box { text-align: center; }
+        .ending-title { font-size: 1.7rem; margin: 10px 0; }
+        .ending-desc { background: #f4efdf; border-radius: 36px; padding: 18px; margin: 18px 0; font-size: 0.95rem; line-height: 1.4; }
+        footer { font-size: 0.6rem; text-align: center; margin-top: 18px; color: #7f6e50; }
+        @media (max-width:550px) { .event-desc { font-size: 1rem; } .attrs { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <div class="game-panel">
+        <div id="gameplayView">
+            <div class="game-header"><h1>📉 职场浮沉录 · 人脉致命</h1><p>人脉过低触发危机 | 随机波动 | 多重结局</p></div>
+            <div class="status-bar">
+                <span class="role-badge" id="roleNameDisplay">职场新人</span>
+                <span id="stageDisplay">🌱 新人期</span>
+                <span>📊 景气: <span id="economyIndex">50</span></span>
+            </div>
+            <div class="attrs">
+                <div class="attr-item">🧠 职商: <span id="attrIQ">80</span></div>
+                <div class="attr-item">🤝 人脉: <span id="attrConn">50</span></div>
+                <div class="attr-item">📈 业绩: <span id="attrPerf">50</span></div>
+                <div class="attr-item">❤️ 心态: <span id="attrMind">60</span></div>
+            </div>
+            <div class="event-card">
+                <div class="event-progress" id="eventProgress">第1次抉择</div>
+                <div class="event-desc" id="eventDesc">加载中...</div>
+                <div class="options-area" id="optionsContainer"></div>
+            </div>
+            <div class="feedback" id="feedbackMsg">✨ 人脉低于30触发孤立事件，低于20可能被辞退！</div>
+            <button class="restart-btn" id="gameRestartBtn">🔄 重启职场生涯</button>
+            <footer>⚠️ 职商<40或心态<20或人脉<15即淘汰 | 晋升需多维达标</footer>
+        </div>
+        <div id="endingView" class="hidden">
+            <div class="ending-box">
+                <div class="game-header"><h1>🏁 职场终章</h1></div>
+                <div class="ending-title" id="endingTitle">结局</div>
+                <div class="ending-desc" id="endingDesc"></div>
+                <button class="restart-btn" id="endingRestartBtn">🌟 重启人生</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 事件库 (新人18+骨干12+领导12，同前，此处精简显示核心结构，但完整保留)
+    const EVENTS = [
+        // 新人阶段 (18个)
+        { stage:0, desc: "💬 老油条王哥笑嘻嘻把报销贴票推给你，说'新人都要过这关'。",
+          options: [
+            { text: "默默熬夜完成", base:{ iq:-3, conn:-5, perf:2, morale:-4 }, flavor:"你累坏了，心态下降，人脉受损，业绩微增。" },
+            { text: "礼貌沟通+协作优化", base:{ iq:5, conn:8, perf:4, morale:2 }, flavor:"老油条欣赏你，人脉提升，业绩也好了。" },
+            { text: "委婉拒绝建议分工", base:{ iq:-2, conn:-10, perf:-2, morale:-1 }, flavor:"得罪老油条，人脉大跌。" }
+          ] },
+        { stage:0, desc: "📋 领导加急任务，你手头已满。老油条暗示'年轻人别喊累'。",
+          options: [
+            { text: "硬扛加班", base:{ iq:-4, conn:1, perf:6, morale:-6 }, flavor:"业绩上升，但心态崩溃。" },
+            { text: "找领导沟通优先级", base:{ iq:6, conn:-2, perf:3, morale:3 }, flavor:"领导认可，老油条觉得你矫情。" },
+            { text: "分一部分给团队", base:{ iq:-1, conn:-5, perf:-2, morale:4 }, flavor:"团队帮你，但被看作推活。" }
+          ] },
+        { stage:0, desc: "🤐 午餐时老员工吐槽公司，问你看法。",
+          options: [
+            { text: "微笑倾听不站队", base:{ iq:2, conn:5, perf:0, morale:1 }, flavor:"稳重，人脉小升。" },
+            { text: "附和吐槽", base:{ iq:-3, conn:7, perf:-2, morale:2 }, flavor:"融入圈子但领导可能扣分。" },
+            { text: "转移话题到工作", base:{ iq:1, conn:-4, perf:3, morale:-1 }, flavor:"领导觉得你职业，同事觉得无趣。" }
+          ] },
+        { stage:0, desc: "⏰ 老油条把你的方案改头换面汇报，领导表扬了他。",
+          options: [
+            { text: "当场委婉补充", base:{ iq:3, conn:-12, perf:0, morale:-2 }, flavor:"老油条记恨，人脉大跌。" },
+            { text: "会后单独说明", base:{ iq:7, conn:-15, perf:2, morale:0 }, flavor:"领导信任大增，但彻底得罪老油条。" },
+            { text: "暂时忍耐", base:{ iq:-2, conn:-5, perf:-1, morale:-5 }, flavor:"憋屈，心态下降。" }
+          ] },
+        { stage:0, desc: "🏢 内部竞聘项目助理，同事鼓励你。",
+          options: [
+            { text: "积极准备参与", base:{ iq:8, conn:2, perf:7, morale:3 }, flavor:"成功入选，属性全面提升。" },
+            { text: "放弃竞聘", base:{ iq:-4, conn:-2, perf:-3, morale:-4 }, flavor:"错失机会，各项下降。" },
+            { text: "试探领导态度", base:{ iq:3, conn:-1, perf:1, morale:0 }, flavor:"稳妥但犹豫，效果平平。" }
+          ] },
+        { stage:0, desc: "📞 客户无理投诉，领导让你背锅道歉。",
+          options: [
+            { text: "委屈道歉，私下申诉", base:{ iq:-2, conn:-3, perf:-4, morale:-8 }, flavor:"心态崩溃，业绩受损。" },
+            { text: "拿出证据据理力争", base:{ iq:6, conn:2, perf:3, morale:-1 }, flavor:"职商提升，但得罪客户部门。" },
+            { text: "拉上同事一起澄清", base:{ iq:3, conn:5, perf:1, morale:2 }, flavor:"团队支持，但处理缓慢。" }
+          ] },
+        { stage:0, desc: "🎂 部门团建，老员工提议AA制去高级餐厅，你囊中羞涩。",
+          options: [
+            { text: "咬牙参加", base:{ iq:0, conn:6, perf:-1, morale:-3 }, flavor:"人脉上升，但经济压力心态降。" },
+            { text: "坦诚说预算有限", base:{ iq:1, conn:-2, perf:0, morale:2 }, flavor:"诚实但被少数人轻视。" },
+            { text: "提议平价替代方案", base:{ iq:4, conn:8, perf:0, morale:5 }, flavor:"赢得尊重，人脉大增。" }
+          ] },
+        { stage:0, desc: "📚 公司提供免费培训，但占用周末时间。",
+          options: [
+            { text: "积极参加", base:{ iq:7, conn:3, perf:4, morale:-2 }, flavor:"技能提升，失去休息。" },
+            { text: "放弃休息", base:{ iq:-2, conn:-1, perf:-1, morale:3 }, flavor:"心态好但能力落后。" },
+            { text: "只参加部分课程", base:{ iq:3, conn:0, perf:2, morale:0 }, flavor:"折中效果平平。" }
+          ] },
+        { stage:0, desc: "💔 发现同事在背后说你坏话，传播谣言。",
+          options: [
+            { text: "当面质问", base:{ iq:-4, conn:-8, perf:-2, morale:-5 }, flavor:"关系恶化，职场氛围变差。" },
+            { text: "找领导反映", base:{ iq:2, conn:-5, perf:0, morale:1 }, flavor:"领导调解，但被同事孤立。" },
+            { text: "用业绩证明自己", base:{ iq:5, conn:-2, perf:8, morale:4 }, flavor:"实力回击，心态回升。" }
+          ] },
+        { stage:0, desc: "📅 连续加班一个月，身体发出警报。",
+          options: [
+            { text: "继续硬撑", base:{ iq:-3, conn:0, perf:3, morale:-10 }, flavor:"业绩微增，心态濒临崩溃。" },
+            { text: "请病假休息", base:{ iq:0, conn:-2, perf:-4, morale:6 }, flavor:"恢复心态，但业绩下滑。" },
+            { text: "申请调岗", base:{ iq:2, conn:-3, perf:-2, morale:2 }, flavor:"找到平衡，但人脉受损。" }
+          ] },
+        { stage:0, desc: "🎁 领导暗示送礼才能获得好项目。",
+          options: [
+            { text: "拒绝并举报", base:{ iq:8, conn:-10, perf:0, morale:5 }, flavor:"正气凛然，但人脉重创。" },
+            { text: "无奈送礼", base:{ iq:-4, conn:5, perf:5, morale:-6 }, flavor:"短期获利，内心煎熬。" },
+            { text: "装傻不送", base:{ iq:-2, conn:-4, perf:-2, morale:-1 }, flavor:"被边缘化，业绩下降。" }
+          ] },
+        { stage:0, desc: "🌐 远程办公下，工作效率低，领导怀疑你在摸鱼。",
+          options: [
+            { text: "主动汇报进度", base:{ iq:4, conn:3, perf:2, morale:1 }, flavor:"消除疑虑，信任提升。" },
+            { text: "消极应对", base:{ iq:-3, conn:-2, perf:-5, morale:-4 }, flavor:"业绩下滑，关系变差。" },
+            { text: "申请面对面沟通", base:{ iq:2, conn:4, perf:1, morale:2 }, flavor:"增进了解，但耗时。" }
+          ] },
+        { stage:0, desc: "👔 入职第一天，发现工位在厕所旁边，气味难闻。",
+          options: [
+            { text: "默默忍受", base:{ iq:-1, conn:0, perf:-1, morale:-4 }, flavor:"心态变差，效率微降。" },
+            { text: "向行政申请换位", base:{ iq:2, conn:-3, perf:0, morale:3 }, flavor:"成功换位，但得罪行政。" },
+            { text: "自己买香薰改善", base:{ iq:0, conn:2, perf:0, morale:2 }, flavor:"小成本解决问题，人脉微升。" }
+          ] },
+        { stage:0, desc: "📧 误将私人吐槽邮件发给了整个部门，撤回失败。",
+          options: [
+            { text: "立刻发道歉信", base:{ iq:-2, conn:-8, perf:-1, morale:-6 }, flavor:"人脉大跌，心态崩溃。" },
+            { text: "装死当作没发生", base:{ iq:-3, conn:-10, perf:-2, morale:-5 }, flavor:"被同事孤立，氛围恶化。" },
+            { text: "当面逐一解释", base:{ iq:3, conn:-4, perf:0, morale:-1 }, flavor:"部分人谅解，但尴尬仍在。" }
+          ] },
+        { stage:0, desc: "👩‍💼 女同事遭遇性别歧视言论，当场哭泣。",
+          options: [
+            { text: "公开支持并上报HR", base:{ iq:5, conn:4, perf:0, morale:6 }, flavor:"赢得尊重，但得罪歧视者。" },
+            { text: "私下安慰不出头", base:{ iq:-1, conn:-2, perf:0, morale:-2 }, flavor:"内心愧疚，心态下降。" },
+            { text: "当作没看见", base:{ iq:-2, conn:-5, perf:0, morale:-4 }, flavor:"冷漠，人脉下降。" }
+          ] },
+        { stage:0, desc: "📝 领导让你帮他写个人年终总结，内容需夸大业绩。",
+          options: [
+            { text: "按领导要求写", base:{ iq:-4, conn:6, perf:0, morale:-3 }, flavor:"领导满意，但内心不安。" },
+            { text: "拒绝并建议实事求是", base:{ iq:5, conn:-8, perf:1, morale:4 }, flavor:"正直但得罪领导。" },
+            { text: "委婉改写但保留部分", base:{ iq:1, conn:-2, perf:0, morale:0 }, flavor:"折中，效果平平。" }
+          ] },
+        { stage:0, desc: "🍻 部门聚餐，老员工逼你喝酒，不喝就是不给面子。",
+          options: [
+            { text: "硬着头皮喝", base:{ iq:-2, conn:4, perf:0, morale:-5 }, flavor:"人脉上升，身体难受心态降。" },
+            { text: "以酒精过敏为由拒绝", base:{ iq:1, conn:-3, perf:0, morale:2 }, flavor:"守住底线，人脉微降。" },
+            { text: "主动敬茶圆场", base:{ iq:3, conn:5, perf:0, morale:3 }, flavor:"机智应对，人脉提升。" }
+          ] },
+        { stage:0, desc: "💻 公司电脑老旧，严重影响工作效率。",
+          options: [
+            { text: "自费买新电脑", base:{ iq:4, conn:0, perf:5, morale:-2 }, flavor:"效率提升，但花费私人资金。" },
+            { text: "反复向IT报修", base:{ iq:-1, conn:-2, perf:-2, morale:-3 }, flavor:"进展缓慢，心态变差。" },
+            { text: "申请公司更换", base:{ iq:2, conn:1, perf:1, morale:1 }, flavor:"走流程，最终解决。" }
+          ] },
+        // 骨干阶段 (12个)
+        { stage:1, desc: "🎭 改革派与保守派拉拢你，站队风险高。",
+          options: [
+            { text: "保持中立专注业务", base:{ iq:5, conn:3, perf:8, morale:2 }, flavor:"业绩提升，两派都不恨你。" },
+            { text: "两派都保持关系", base:{ iq:2, conn:12, perf:-1, morale:-2 }, flavor:"人脉暴涨，业绩分心。" },
+            { text: "倾向改革派", base:{ iq:-3, conn:-8, perf:5, morale:-5 }, flavor:"得罪保守派，心态失衡。" }
+          ] },
+        { stage:1, desc: "📉 项目延期，高层问责，涉及其他部门推诿。",
+          options: [
+            { text: "客观陈述+解决方案", base:{ iq:9, conn:-5, perf:4, morale:0 }, flavor:"领导信任，得罪人脉。" },
+            { text: "承担部分责任协调", base:{ iq:4, conn:5, perf:2, morale:6 }, flavor:"人脉心态提升。" },
+            { text: "强调客观困难", base:{ iq:-5, conn:-4, perf:-6, morale:-3 }, flavor:"推诿，全属性下降。" }
+          ] },
+        { stage:1, desc: "💼 猎头挖你，薪资涨30%，但新公司不稳。",
+          options: [
+            { text: "留下表忠诚", base:{ iq:5, conn:3, perf:2, morale:4 }, flavor:"领导信任上升。" },
+            { text: "跳槽", base:{ iq:3, conn:-8, perf:-2, morale:1 }, flavor:"薪资涨，人脉断裂。" },
+            { text: "用offer试探加薪", base:{ iq:-8, conn:-10, perf:-3, morale:-7 }, flavor:"领导震怒，全属性暴跌。" }
+          ] },
+        { stage:1, desc: "📊 公司裁员风声，团队人心惶惶。",
+          options: [
+            { text: "凝聚团队提升业绩", base:{ iq:6, conn:8, perf:10, morale:-5 }, flavor:"业绩人脉大增，心态降。" },
+            { text: "低调做事", base:{ iq:1, conn:3, perf:1, morale:-1 }, flavor:"安全无亮点。" },
+            { text: "主动找领导表忠心", base:{ iq:-3, conn:-12, perf:-2, morale:-8 }, flavor:"被同事孤立，心态崩。" }
+          ] },
+        { stage:1, desc: "🔥 主管离职，你被推举接手，老员工不服。",
+          options: [
+            { text: "军令状强力整顿", base:{ iq:6, conn:-10, perf:12, morale:-4 }, flavor:"业绩暴涨，人脉大降。" },
+            { text: "团结各方缓慢改革", base:{ iq:8, conn:9, perf:6, morale:5 }, flavor:"综合提升，稳健晋升。" },
+            { text: "推举他人", base:{ iq:-4, conn:2, perf:-3, morale:-6 }, flavor:"失去机会，心态崩溃。" }
+          ] },
+        { stage:1, desc: "👥 同事遭遇职场霸凌，向你求助。",
+          options: [
+            { text: "挺身而出作证", base:{ iq:5, conn:6, perf:0, morale:8 }, flavor:"赢得尊重，但得罪霸凌者。" },
+            { text: "私下安慰但不出头", base:{ iq:-2, conn:-3, perf:0, morale:-4 }, flavor:"内心愧疚，心态下降。" },
+            { text: "汇报HR处理", base:{ iq:3, conn:2, perf:-1, morale:2 }, flavor:"合规但耗时，影响业绩。" }
+          ] },
+        { stage:1, desc: "📈 年度绩效评估，你觉得自己被低估。",
+          options: [
+            { text: "提交证据申诉", base:{ iq:7, conn:-2, perf:3, morale:4 }, flavor:"职商提升，人脉微降。" },
+            { text: "默默忍受", base:{ iq:-3, conn:-1, perf:-2, morale:-6 }, flavor:"心态崩溃，业绩下滑。" },
+            { text: "找导师沟通", base:{ iq:4, conn:4, perf:1, morale:2 }, flavor:"获得指导，平稳解决。" }
+          ] },
+        { stage:1, desc: "💻 公司推行新系统，学习成本高，大家抵触。",
+          options: [
+            { text: "带头学习并分享", base:{ iq:8, conn:7, perf:4, morale:2 }, flavor:"成为专家，人脉提升。" },
+            { text: "抵触拖延", base:{ iq:-5, conn:-3, perf:-6, morale:-3 }, flavor:"落后，绩效下降。" },
+            { text: "申请外部培训", base:{ iq:3, conn:2, perf:2, morale:0 }, flavor:"中规中矩。" }
+          ] },
+        { stage:1, desc: "👰 同事结婚邀请你，份子钱给多少？",
+          options: [
+            { text: "随大流给平均", base:{ iq:0, conn:4, perf:0, morale:0 }, flavor:"不功不过。" },
+            { text: "给很多充面子", base:{ iq:-1, conn:8, perf:0, morale:-2 }, flavor:"人脉大增，经济压力。" },
+            { text: "给很少", base:{ iq:0, conn:-5, perf:0, morale:-1 }, flavor:"被看作小气，人脉降。" }
+          ] },
+        { stage:1, desc: "🚗 领导经常让你帮忙接孩子/干私活。",
+          options: [
+            { text: "拒绝并说明边界", base:{ iq:4, conn:-6, perf:1, morale:5 }, flavor:"维护边界，人脉受损。" },
+            { text: "无奈接受", base:{ iq:-3, conn:4, perf:-2, morale:-5 }, flavor:"心态下降，业绩受影响。" },
+            { text: "巧妙推给其他同事", base:{ iq:-2, conn:-4, perf:-1, morale:-2 }, flavor:"得罪领导，人脉降。" }
+          ] },
+        { stage:1, desc: "📰 公司出现负面新闻，客户质疑。",
+          options: [
+            { text: "主动安抚客户", base:{ iq:6, conn:5, perf:3, morale:-1 }, flavor:"维护客户，压力大。" },
+            { text: "等待公司统一口径", base:{ iq:1, conn:-2, perf:-2, morale:-2 }, flavor:"被动，业绩微降。" },
+            { text: "跳槽准备", base:{ iq:2, conn:-3, perf:-1, morale:0 }, flavor:"分散精力，关系变差。" }
+          ] },
+        { stage:1, desc: "🏆 获得年度优秀员工提名，但需要发表演讲。",
+          options: [
+            { text: "精心准备演讲稿", base:{ iq:5, conn:6, perf:2, morale:3 }, flavor:"提升声望，人脉上升。" },
+            { text: "谦虚推辞", base:{ iq:-1, conn:-3, perf:-1, morale:1 }, flavor:"错失机会，人脉降。" },
+            { text: "即兴发挥", base:{ iq:2, conn:2, perf:0, morale:-2 }, flavor:"效果一般。" }
+          ] },
+        // 领导层阶段 (12个)
+        { stage:2, desc: "🏛️ 股东施压裁员，你倾向研发投入。",
+          options: [
+            { text: "大规模裁员保财报", base:{ iq:-8, conn:-15, perf:5, morale:-10 }, flavor:"短期业绩，长期人脉崩塌。" },
+            { text: "坚持研发优化成本", base:{ iq:10, conn:2, perf:8, morale:3 }, flavor:"创新成功，综合提升。" },
+            { text: "折中方案", base:{ iq:3, conn:0, perf:2, morale:1 }, flavor:"平庸但安全。" }
+          ] },
+        { stage:2, desc: "👥 高管内斗，你被卷入。",
+          options: [
+            { text: "联合第三方", base:{ iq:7, conn:5, perf:-2, morale:2 }, flavor:"巩固地位，人脉升。" },
+            { text: "公开呼吁停止内斗", base:{ iq:4, conn:12, perf:-1, morale:8 }, flavor:"基层支持，心态上升。" },
+            { text: "避让观望", base:{ iq:-5, conn:-8, perf:-4, morale:-6 }, flavor:"失去话语权，全属性降。" }
+          ] },
+        { stage:2, desc: "📉 公关危机，市值暴跌。",
+          options: [
+            { text: "自己担责+重整计划", base:{ iq:12, conn:3, perf:5, morale:-8 }, flavor:"威信大增，心态压力大。" },
+            { text: "成立危机小组共担", base:{ iq:5, conn:8, perf:3, morale:2 }, flavor:"分担风险，稳妥。" },
+            { text: "推给下属", base:{ iq:-12, conn:-20, perf:-5, morale:-15 }, flavor:"失去人心，崩盘。" }
+          ] },
+        { stage:2, desc: "🏆 行业峰会演讲，准备时间短。",
+          options: [
+            { text: "通宵打磨", base:{ iq:7, conn:4, perf:6, morale:-9 }, flavor:"演讲成功，心态耗尽。" },
+            { text: "分享干货", base:{ iq:4, conn:5, perf:3, morale:2 }, flavor:"反响不错。" },
+            { text: "临场发挥", base:{ iq:-6, conn:-5, perf:-4, morale:-7 }, flavor:"效果差，全属性降。" }
+          ] },
+        { stage:2, desc: "📜 下属举报部门主管受贿，证据确凿。",
+          options: [
+            { text: "依法严办", base:{ iq:9, conn:-5, perf:2, morale:6 }, flavor:"树立威信，得罪关系网。" },
+            { text: "私下警告了事", base:{ iq:-5, conn:-2, perf:-3, morale:-4 }, flavor:"姑息养奸，长期风险。" },
+            { text: "上报董事会", base:{ iq:5, conn:-3, perf:1, morale:2 }, flavor:"合规，但流程漫长。" }
+          ] },
+        { stage:2, desc: "🌍 海外市场机会与风险并存，董事会意见分裂。",
+          options: [
+            { text: "大胆进军", base:{ iq:6, conn:4, perf:12, morale:-5 }, flavor:"业绩暴涨，心态压力大。" },
+            { text: "保守观望", base:{ iq:2, conn:0, perf:-2, morale:3 }, flavor:"错失机会，业绩微降。" },
+            { text: "小规模试点", base:{ iq:4, conn:2, perf:5, morale:0 }, flavor:"稳健，效果中等。" }
+          ] },
+        { stage:2, desc: "💡 年轻下属提出颠覆性创新方案，但风险高。",
+          options: [
+            { text: "全力支持", base:{ iq:8, conn:7, perf:10, morale:-4 }, flavor:"创新成功，声望提升。" },
+            { text: "否决方案", base:{ iq:-3, conn:-4, perf:-2, morale:-2 }, flavor:"打压创新，人才流失。" },
+            { text: "要求完善再议", base:{ iq:2, conn:1, perf:1, morale:1 }, flavor:"拖延，效果平平。" }
+          ] },
+        { stage:2, desc: "📰 媒体曝光公司产品质量问题，你需出面。",
+          options: [
+            { text: "诚恳道歉+召回", base:{ iq:7, conn:5, perf:-3, morale:-2 }, flavor:"信誉恢复，短期业绩降。" },
+            { text: "否认并公关", base:{ iq:-4, conn:-8, perf:-5, morale:-6 }, flavor:"越描越黑，全属性降。" },
+            { text: "辞职谢罪", base:{ iq:-10, conn:-5, perf:-10, morale:-20 }, flavor:"彻底失败，游戏结束。" }
+          ] },
+        { stage:2, desc: "💼 竞争对手高薪挖你，给你两倍年薪。",
+          options: [
+            { text: "拒绝并表忠心", base:{ iq:5, conn:8, perf:2, morale:5 }, flavor:"赢得老板更深信任。" },
+            { text: "接受跳槽", base:{ iq:3, conn:-10, perf:-1, morale:2 }, flavor:"薪资暴涨，原公司关系断裂。" },
+            { text: "要求现公司匹配", base:{ iq:-6, conn:-5, perf:-2, morale:-4 }, flavor:"被看作要挟，地位下降。" }
+          ] },
+        { stage:2, desc: "🎓 公司出现性骚扰投诉，涉及高层。",
+          options: [
+            { text: "成立独立调查组", base:{ iq:9, conn:-8, perf:0, morale:5 }, flavor:"公正但得罪权贵。" },
+            { text: "内部和解", base:{ iq:-4, conn:-2, perf:-1, morale:-5 }, flavor:"姑息，长期隐患。" },
+            { text: "报警处理", base:{ iq:6, conn:-5, perf:-2, morale:3 }, flavor:"法律解决，声誉受损。" }
+          ] },
+        { stage:2, desc: "💸 公司现金流紧张，必须砍掉一个部门。",
+          options: [
+            { text: "砍掉边缘业务", base:{ iq:5, conn:-3, perf:3, morale:-2 }, flavor:"止血，得罪部分员工。" },
+            { text: "全员降薪", base:{ iq:-2, conn:-12, perf:-4, morale:-15 }, flavor:"士气崩溃，人才流失。" },
+            { text: "贷款续命", base:{ iq:-6, conn:2, perf:-5, morale:-8 }, flavor:"债务风险，长期恶化。" }
+          ] },
+        { stage:2, desc: "🏅 获得行业终身成就奖，需要发表退休感言。",
+          options: [
+            { text: "感谢团队，提携后辈", base:{ iq:8, conn:12, perf:0, morale:10 }, flavor:"完美收官，声望顶点。" },
+            { text: "自吹自擂", base:{ iq:-2, conn:-5, perf:0, morale:-3 }, flavor:"晚节不保，人脉下降。" },
+            { text: "低调谦逊", base:{ iq:3, conn:5, perf:0, morale:4 }, flavor:"受人尊敬，平稳结束。" }
+          ] }
+    ];
+
+    let gameActive = true, waitingNext = false;
+    let iq = 80, connection = 50, performance = 50, morale = 60, economy = 50;
+    let currentStage = 0, decisionCount = 0;
+    let usedEvents = {0:[],1:[],2:[]};
+    let eventQueue = [];
+
+    const PROMOTE_BACKBONE = { iq:150, performance:60, connection:50 };
+    const PROMOTE_LEADER = { iq:220, performance:80, connection:70 };
+    const FAIL_IQ = 40, FAIL_MORALE = 20, FAIL_CONNECTION = 15;  // 人脉低于15直接淘汰
+
+    function updateUI() {
+        document.getElementById('attrIQ').innerText = iq;
+        document.getElementById('attrConn').innerText = connection;
+        document.getElementById('attrPerf').innerText = performance;
+        document.getElementById('attrMind').innerText = morale;
+        document.getElementById('economyIndex').innerText = economy;
+        let stageName = currentStage===0?"🌱 新人期":(currentStage===1?"⚙️ 骨干期":"👔 领导层");
+        document.getElementById('stageDisplay').innerHTML = stageName;
+        let roleText = currentStage===0?"职场新人":(currentStage===1?"资深骨干":"高管");
+        document.getElementById('roleNameDisplay').innerText = roleText;
+    }
+    function clamp() {
+        iq = Math.min(300,Math.max(0,iq));
+        connection = Math.min(100,Math.max(0,connection));
+        performance = Math.min(100,Math.max(0,performance));
+        morale = Math.min(100,Math.max(0,morale));
+        economy = Math.min(100,Math.max(0, economy + (Math.random()*8-4)));
+        economy = Math.floor(economy);
+    }
+    function applyEconomy(val, isPos) { let f = economy/50; return Math.floor(val * (isPos ? Math.min(1.5,f) : (2-f))); }
+    function applyRandom(base) {
+        let res = {};
+        for(let k of ['iq','conn','perf','morale']) {
+            let v = base[k]||0;
+            let var_ = Math.floor(v * (Math.random()*0.4-0.2));
+            let adj = applyEconomy(v+var_, (v+var_)>0);
+            res[k] = adj;
+        }
+        return res;
+    }
+    function addFeedback(msg) { document.getElementById('feedbackMsg').innerHTML = msg+"<br>⚡ 继续..."; }
+    
+    // 人脉惩罚检测与触发（每次属性变化后调用）
+    function checkConnectionPenalty() {
+        if (connection <= FAIL_CONNECTION) {
+            showEnding(`🤝 人脉彻底崩塌 (${connection})，你被全公司孤立，无法生存，被迫离职。`, false);
+            return true;
+        }
+        if (connection <= 20 && connection > 15) {
+            // 严重危机：众叛亲离
+            addFeedback(`⚠️ 【人脉危机】你的社交网络已崩溃 (人脉${connection})，同事集体排斥你，职商和心态大幅下降！`);
+            iq = Math.max(0, iq - 12);
+            morale = Math.max(0, morale - 15);
+            performance = Math.max(0, performance - 8);
+            updateUI();
+            if (iq <= FAIL_IQ || morale <= FAIL_MORALE) {
+                showEnding(`人脉过低引发的连锁反应导致你彻底失败。`, false);
+                return true;
+            }
+            return false;
+        }
+        if (connection <= 30 && connection > 20) {
+            // 中度危机：孤立事件
+            addFeedback(`😔 【孤立事件】人脉仅剩${connection}，同事们开始疏远你，重要信息不共享，业绩和心态受损。`);
+            morale = Math.max(0, morale - 8);
+            performance = Math.max(0, performance - 5);
+            updateUI();
+            return false;
+        }
+        return false;
+    }
+    
+    function checkFailure() {
+        if(iq <= FAIL_IQ) { showEnding(`🧠 职商崩塌 (${iq})，你被辞退。`,false); return true; }
+        if(morale <= FAIL_MORALE) { showEnding(`💔 心态崩溃 (${morale})，你裸辞逃离。`,false); return true; }
+        if(connection <= FAIL_CONNECTION) { showEnding(`🤝 人脉彻底归零 (${connection})，职场死亡。`,false); return true; }
+        return false;
+    }
+    
+    function checkPromotion() {
+        if(currentStage===0 && iq>=PROMOTE_BACKBONE.iq && performance>=PROMOTE_BACKBONE.performance && connection>=PROMOTE_BACKBONE.connection) {
+            currentStage=1; addFeedback("🎉 晋升骨干！挑战更大。"); return true;
+        } else if(currentStage===1 && iq>=PROMOTE_LEADER.iq && performance>=PROMOTE_LEADER.performance && connection>=PROMOTE_LEADER.connection) {
+            currentStage=2; addFeedback("🏆 晋升领导层！影响公司命运。"); return true;
+        }
+        return false;
+    }
+    
+    function rebuildQueue() {
+        let avail = EVENTS.filter(e=>e.stage===currentStage && !usedEvents[currentStage].includes(e));
+        if(avail.length===0) { usedEvents[currentStage]=[]; avail=EVENTS.filter(e=>e.stage===currentStage); }
+        if(avail.length===0) { showEnding("无更多事件，生涯结束。",true); return; }
+        let idx = Math.floor(Math.random()*avail.length);
+        usedEvents[currentStage].push(avail[idx]);
+        eventQueue = [{ type:"decision", data:avail[idx] }];
+    }
+    
+    function renderDecision(ev) {
+        document.getElementById('eventDesc').innerText = ev.desc;
+        document.getElementById('eventProgress').innerHTML = `决策 ${decisionCount+1} · ${currentStage===0?"新人":(currentStage===1?"骨干":"领袖")}期 · 景气${economy}`;
+        let container = document.getElementById('optionsContainer');
+        container.innerHTML = '';
+        ev.options.forEach(opt=>{
+            let btn = document.createElement('div');
+            btn.className = 'option-btn';
+            btn.innerText = opt.text;
+            btn.addEventListener('click',()=>onSelect(opt));
+            container.appendChild(btn);
+        });
+    }
+    
+    async function onSelect(opt) {
+        if(!gameActive||waitingNext) return;
+        waitingNext=true;
+        decisionCount++;
+        let eff = applyRandom(opt.base);
+        iq += eff.iq; connection += eff.conn; performance += eff.perf; morale += eff.morale;
+        clamp(); updateUI();
+        let effText = `职商${eff.iq>=0?"+":""}${eff.iq},人脉${eff.conn>=0?"+":""}${eff.conn},业绩${eff.perf>=0?"+":""}${eff.perf},心态${eff.morale>=0?"+":""}${eff.morale}`;
+        addFeedback(`📌 ${opt.text}<br>➡️ ${opt.flavor}<br>📊 ${effText} (景气随机波动)`);
+        
+        // 先检查人脉惩罚（可能会触发额外扣减）
+        let pen = checkConnectionPenalty();
+        if(pen || checkFailure()) { waitingNext=false; return; }
+        
+        // 随机意外 20%
+        if(Math.random()<0.2 && gameActive) {
+            const randPool = [
+                { desc:"📧 误发邮件到全公司，社死", effect:{iq:-6,conn:-12,perf:-3,morale:-8} },
+                { desc:"☕ 茶水间听到关键消息", effect:{iq:5,conn:8,perf:2,morale:3} },
+                { desc:"🤝 电梯遇贵人", effect:{iq:3,conn:12,perf:1,morale:4} },
+                { desc:"😷 传染同事被孤立", effect:{iq:-4,conn:-10,perf:-2,morale:-7} },
+                { desc:"📱 捡到领导手机归还", effect:{iq:2,conn:15,perf:0,morale:5} },
+                { desc:"🎂 记住同事生日获好感", effect:{iq:1,conn:9,perf:0,morale:6} },
+                { desc:"💬 说错话被录音传播", effect:{iq:-5,conn:-14,perf:-2,morale:-9} }
+            ];
+            let r = randPool[Math.floor(Math.random()*randPool.length)];
+            let rEff = applyRandom(r.effect);
+            iq+=rEff.iq; connection+=rEff.conn; performance+=rEff.perf; morale+=rEff.morale;
+            clamp(); updateUI();
+            addFeedback(`✨【意外】${r.desc}<br>➡️ 额外: 职商${rEff.iq>=0?"+":""}${rEff.iq},人脉${rEff.conn>=0?"+":""}${rEff.conn}`);
+            if(checkConnectionPenalty() || checkFailure()) { waitingNext=false; return; }
+        }
+        
+        let promoted = checkPromotion();
+        if(promoted) {
+            setTimeout(()=>{ waitingNext=false; rebuildQueue(); if(eventQueue.length) renderDecision(eventQueue[0].data); else renderNext(); },1500);
+            return;
+        }
+        setTimeout(()=>{ waitingNext=false; renderNext(); },1300);
+    }
+    
+    function renderNext() {
+        if(!gameActive) return;
+        if(eventQueue.length===0) rebuildQueue();
+        if(eventQueue.length===0) return;
+        let ev = eventQueue.shift();
+        if(ev.type==="decision") renderDecision(ev.data);
+    }
+    
+    function showEnding(msg, isSuccess) {
+        gameActive=false;
+        document.getElementById('gameplayView').classList.add('hidden');
+        document.getElementById('endingView').classList.remove('hidden');
+        document.getElementById('endingTitle').innerHTML = isSuccess?"🎯 职场结局":"💀 提前出局";
+        document.getElementById('endingDesc').innerHTML = `${msg}<br><br>📊 最终属性:<br>🧠 职商 ${iq} 🤝 人脉 ${connection}<br>📈 业绩 ${performance} ❤️ 心态 ${morale}<br>🏢 阶段: ${currentStage===0?"新人":(currentStage===1?"骨干":"领导")}<br>📋 总决策: ${decisionCount}`;
+    }
+    
+    function reset() {
+        gameActive=true; waitingNext=false;
+        iq=80; connection=50; performance=50; morale=60; economy=50;
+        currentStage=0; decisionCount=0;
+        usedEvents={0:[],1:[],2:[]}; eventQueue=[];
+        updateUI();
+        document.getElementById('gameplayView').classList.remove('hidden');
+        document.getElementById('endingView').classList.add('hidden');
+        addFeedback("✨ 人脉低于30会触发惩罚，低于20严重危机，低于15直接淘汰！");
+        rebuildQueue(); renderNext();
+    }
+    
+    document.getElementById('gameRestartBtn').addEventListener('click',reset);
+    document.getElementById('endingRestartBtn').addEventListener('click',reset);
+    reset();
+</script>
+</body>
+</html>
